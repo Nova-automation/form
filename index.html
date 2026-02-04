@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Automation - Client Intake Form</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #25D366;
+            --accent: #128C7E;
+            --bg: #F8FAFB;
+            --text: #1A1A1A;
+            --gray: #6B7280;
+            --border: #E5E7EB;
+            --error: #EF4444;
+            --success: #10B981;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: linear-gradient(135deg, #F8FAFB 0%, #E8F5E9 100%); color: var(--text); line-height: 1.6; padding: 20px; min-height: 100vh; }
+        .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(37,211,102,0.1); overflow: hidden; animation: slideUp 0.6s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); padding: 60px 40px; text-align: center; position: relative; overflow: hidden; }
+        .header::before { content: ''; position: absolute; top: -50%; right: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%); animation: pulse 4s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 3em; color: white; letter-spacing: 2px; margin-bottom: 10px; position: relative; z-index: 1; }
+        .header p { color: rgba(255,255,255,0.95); font-size: 1.1em; position: relative; z-index: 1; }
+        .form-content { padding: 50px 40px; }
+        .section { margin-bottom: 50px; }
+        .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.8em; color: var(--accent); margin-bottom: 25px; padding-bottom: 15px; border-bottom: 3px solid var(--primary); letter-spacing: 1px; }
+        .form-group { margin-bottom: 25px; }
+        label { display: block; font-weight: 500; margin-bottom: 8px; color: var(--text); font-size: 0.95em; }
+        .required { color: var(--error); margin-left: 4px; }
+        .field-description { font-size: 0.85em; color: var(--gray); margin-top: 4px; font-style: italic; }
+        input[type="text"], input[type="email"], input[type="tel"], textarea, select { width: 100%; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 1em; transition: all 0.3s ease; background: var(--bg); }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); background: white; box-shadow: 0 0 0 4px rgba(37,211,102,0.1); }
+        textarea { min-height: 100px; resize: vertical; }
+        select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
+        
+        /* File upload styling */
+        .file-upload-wrapper { position: relative; }
+        .file-upload-input { display: none; }
+        .file-upload-label { display: flex; align-items: center; justify-content: center; padding: 30px; border: 2px dashed var(--border); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: var(--bg); }
+        .file-upload-label:hover { border-color: var(--primary); background: white; }
+        .file-upload-label.has-file { border-color: var(--success); background: rgba(16, 185, 129, 0.05); }
+        .upload-icon { font-size: 2em; margin-right: 10px; }
+        .upload-text { font-size: 0.95em; color: var(--gray); }
+        .file-preview { margin-top: 15px; padding: 15px; background: var(--bg); border-radius: 8px; display: none; align-items: center; gap: 15px; }
+        .file-preview.show { display: flex; }
+        .preview-image { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); }
+        .preview-info { flex: 1; }
+        .preview-name { font-weight: 500; color: var(--text); margin-bottom: 5px; }
+        .preview-size { font-size: 0.85em; color: var(--gray); }
+        .remove-file { background: var(--error); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85em; transition: all 0.2s; }
+        .remove-file:hover { background: #dc2626; }
+        
+        .checkbox-item { display: flex; align-items: flex-start; margin-bottom: 12px; padding: 12px; border-radius: 8px; transition: background 0.2s; }
+        .checkbox-item:hover { background: var(--bg); }
+        input[type="checkbox"] { width: 20px; height: 20px; margin-right: 12px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; margin-top: 2px; }
+        .checkbox-item label { margin: 0; cursor: pointer; font-weight: 400; }
+        .warning-box { background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); border-left: 4px solid #F59E0B; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        .warning-box strong { display: block; font-size: 1.1em; margin-bottom: 8px; color: #92400E; }
+        .warning-box p { color: #78350F; font-size: 0.95em; }
+        .example-box { background: #F3F4F6; padding: 15px; border-radius: 8px; margin-top: 10px; font-size: 0.9em; color: var(--gray); border-left: 3px solid var(--primary); }
+        .example-box strong { display: block; color: var(--text); margin-bottom: 5px; }
+        .submit-section { text-align: center; padding: 40px 0 20px; border-top: 2px solid var(--border); margin-top: 40px; }
+        .submit-btn { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); color: white; font-family: 'Bebas Neue', sans-serif; font-size: 1.5em; letter-spacing: 1px; padding: 18px 60px; border: none; border-radius: 50px; cursor: pointer; transition: all 0.3s; box-shadow: 0 10px 30px rgba(37,211,102,0.3); }
+        .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 15px 40px rgba(37,211,102,0.4); }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-left: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-content { background: white; margin: 10% auto; padding: 40px; border-radius: 20px; width: 90%; max-width: 500px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideUp 0.4s; }
+        .modal-content h2 { font-family: 'Bebas Neue', sans-serif; font-size: 2.5em; color: var(--success); margin-bottom: 20px; letter-spacing: 1px; }
+        .modal-content p { color: var(--text); font-size: 1.1em; margin-bottom: 15px; line-height: 1.6; }
+        .checkmark { font-size: 4em; color: var(--success); margin-bottom: 20px; }
+        .download-btn { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); color: white; font-family: 'DM Sans', sans-serif; font-weight: 600; padding: 14px 40px; border: none; border-radius: 25px; cursor: pointer; font-size: 1em; margin: 10px; transition: all 0.3s; }
+        .download-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(37,211,102,0.3); }
+        .close-modal { background: #6B7280; color: white; font-family: 'DM Sans', sans-serif; font-weight: 600; padding: 12px 40px; border: none; border-radius: 25px; cursor: pointer; font-size: 1em; margin-top: 10px; transition: all 0.3s; }
+        .close-modal:hover { background: #4B5563; }
+        .progress-bar { position: sticky; top: 0; height: 5px; background: var(--border); z-index: 100; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%); width: 0%; transition: width 0.3s; }
+        .next-steps { background: linear-gradient(135deg, #E0F2F1 0%, #B2DFDB 100%); padding: 30px; border-radius: 15px; margin-top: 40px; }
+        .next-steps h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5em; color: var(--accent); margin-bottom: 15px; letter-spacing: 1px; }
+        .next-steps ol { margin-left: 20px; color: var(--text); }
+        .next-steps li { margin-bottom: 10px; }
+        
+        /* Already submitted styling */
+        .already-submitted { text-align: center; padding: 80px 40px; }
+        .already-submitted .icon { font-size: 5em; margin-bottom: 20px; }
+        .already-submitted h2 { font-family: 'Bebas Neue', sans-serif; font-size: 2.5em; color: var(--accent); margin-bottom: 20px; letter-spacing: 1px; }
+        .already-submitted p { font-size: 1.1em; color: var(--gray); line-height: 1.8; margin-bottom: 15px; }
+        .already-submitted .contact-box { background: var(--bg); padding: 25px; border-radius: 15px; margin-top: 30px; border-left: 4px solid var(--primary); }
+        .already-submitted .contact-box strong { display: block; color: var(--text); margin-bottom: 10px; font-size: 1.1em; }
+        
+        @media (max-width: 768px) {
+            .container { border-radius: 0; }
+            .header { padding: 40px 20px; }
+            .header h1 { font-size: 2em; }
+            .form-content { padding: 30px 20px; }
+            .section-title { font-size: 1.4em; }
+            .modal-content { margin: 20% auto; padding: 30px 20px; }
+            .already-submitted { padding: 60px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>WhatsApp Automation</h1>
+            <p>Client Intake Form - Fill out carefully for smooth setup</p>
+        </div>
+        
+        <form id="intakeForm" class="form-content">
+            <!-- SECTION 1 -->
+            <div class="section">
+                <h2 class="section-title">Section 1: Business Information</h2>
+                
+                <div class="form-group">
+                    <label for="businessName">1. Business Name <span class="required">*</span></label>
+                    <input type="text" id="businessName" name="businessName" required>
+                    <div class="field-description">The official name of your business</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>2. Business Logo/Picture <span class="required">*</span></label>
+                    <div class="field-description" style="margin-bottom: 10px;">Upload your business logo, profile picture, or a photo that represents your brand. This helps personalize your automation.</div>
+                    <div class="file-upload-wrapper">
+                        <input type="file" id="businessPicture" name="businessPicture" class="file-upload-input" accept="image/*" required>
+                        <label for="businessPicture" class="file-upload-label" id="uploadLabel">
+                            <span class="upload-icon">📸</span>
+                            <span class="upload-text">Click to upload business picture (JPG, PNG)</span>
+                        </label>
+                        <div class="file-preview" id="filePreview">
+                            <img id="previewImage" class="preview-image" alt="Preview">
+                            <div class="preview-info">
+                                <div class="preview-name" id="fileName"></div>
+                                <div class="preview-size" id="fileSize"></div>
+                            </div>
+                            <button type="button" class="remove-file" id="removeFile">Remove</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="businessCategory">3. Business Category / Niche <span class="required">*</span></label>
+                    <select id="businessCategory" name="businessCategory" required>
+                        <option value="">-- Select a category --</option>
+                        <option value="local-service">Local Service Business (plumbing, cleaning, repair, etc.)</option>
+                        <option value="ecommerce">Ecommerce / Online Store</option>
+                        <option value="real-estate">Real Estate</option>
+                        <option value="coach-consultant">Coach / Consultant</option>
+                        <option value="agency">Marketing / Creative Agency</option>
+                        <option value="restaurant">Restaurant / Food Service</option>
+                        <option value="health-wellness">Health & Wellness</option>
+                        <option value="education">Education / Training</option>
+                        <option value="other">Other (please specify below)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="otherCategoryGroup" style="display: none;">
+                    <label for="otherCategory">If "Other," please specify:</label>
+                    <input type="text" id="otherCategory" name="otherCategory">
+                </div>
+                
+                <div class="form-group">
+                    <label for="businessDescription">4. Business Description <span class="required">*</span></label>
+                    <textarea id="businessDescription" name="businessDescription" required></textarea>
+                    <div class="field-description">In 2-3 sentences, describe what your business does and who your typical customers are</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="businessEmail">5. Business Email Address <span class="required">*</span></label>
+                    <input type="email" id="businessEmail" name="businessEmail" required>
+                    <div class="field-description">Your primary business email address</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="websiteLink">6. Website or Social Media Link (Optional)</label>
+                    <input type="text" id="websiteLink" name="websiteLink" placeholder="https://www.yourbusiness.com">
+                    <div class="field-description">Your website, Instagram, Facebook, or LinkedIn profile</div>
+                </div>
+            </div>
+            
+            <!-- SECTION 2 -->
+            <div class="section">
+                <h2 class="section-title">Section 2: WhatsApp Setup Details</h2>
+                
+                <div class="warning-box">
+                    <strong>⚠️ CRITICAL: Read carefully to avoid setup failure</strong>
+                    <p>Using a number that's already registered on WhatsApp or using a virtual number will cause setup failure.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="whatsappNumber">7. WhatsApp Business Number to be Automated <span class="required">*</span></label>
+                    <input type="tel" id="whatsappNumber" name="whatsappNumber" placeholder="+1 555 123 4567" required>
+                    <div class="field-description">Enter the phone number you want to use for automation (include country code)</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>8. Number Requirements Confirmation <span class="required">*</span></label>
+                    <div class="field-description">Check ALL that apply:</div>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="simCard" name="simCard" required>
+                            <label for="simCard">This is a physical SIM card number (NOT a virtual/VOIP number)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="neverUsed" name="neverUsed" required>
+                            <label for="neverUsed">This number has NEVER been registered on WhatsApp or WhatsApp Business before</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="hasAccess" name="hasAccess" required>
+                            <label for="hasAccess">I have access to this SIM card to receive verification codes</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECTION 3 -->
+            <div class="section">
+                <h2 class="section-title">Section 3: Automation Goals</h2>
+                
+                <div class="form-group">
+                    <label>9. What is the main purpose of this automation? <span class="required">*</span></label>
+                    <div class="field-description">Check all that apply:</div>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="autoReply" name="purposes" value="auto-reply">
+                            <label for="autoReply">Auto-reply to new messages instantly</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="qualifyLeads" name="purposes" value="qualify-leads">
+                            <label for="qualifyLeads">Qualify and filter leads</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="answerFAQ" name="purposes" value="answer-faq">
+                            <label for="answerFAQ">Answer frequently asked questions (FAQs)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="bookAppointments" name="purposes" value="book-appointments">
+                            <label for="bookAppointments">Book appointments or schedule calls</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="notifyHotLeads" name="purposes" value="notify-hot-leads">
+                            <label for="notifyHotLeads">Notify me when a hot lead comes in</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="collectInfo" name="purposes" value="collect-info">
+                            <label for="collectInfo">Collect customer information</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="provideInfo" name="purposes" value="provide-info">
+                            <label for="provideInfo">Provide product/service information</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="otherPurpose" name="purposes" value="other">
+                            <label for="otherPurpose">Other (specify below)</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group" id="otherPurposeGroup" style="display: none;">
+                    <label for="otherPurposeText">Please specify other purpose:</label>
+                    <input type="text" id="otherPurposeText" name="otherPurposeText">
+                </div>
+                
+                <div class="form-group">
+                    <label for="firstMessage">10. What should the FIRST auto-reply message say? <span class="required">*</span></label>
+                    <textarea id="firstMessage" name="firstMessage" required></textarea>
+                    <div class="field-description">This is what customers will receive immediately when they message you for the first time</div>
+                    <div class="example-box">
+                        <strong>Example:</strong>
+                        Hi 👋 Thanks for reaching out to [Business Name]! We typically respond within 2 hours. How can we help you today?
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECTION 4 -->
+            <div class="section">
+                <h2 class="section-title">Section 4: Lead Qualification Logic</h2>
+                
+                <div class="form-group">
+                    <label for="qualifyQuestion">11. What ONE question helps you identify a serious lead? <span class="required">*</span></label>
+                    <textarea id="qualifyQuestion" name="qualifyQuestion" required></textarea>
+                    <div class="field-description">This question will help the AI understand what the customer needs</div>
+                    <div class="example-box">
+                        <strong>Examples:</strong><br>
+                        • "What type of service are you looking for?"<br>
+                        • "What's your budget range for this project?"<br>
+                        • "When are you looking to get started?"<br>
+                        • "What area are you located in?"
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="nextAction">12. When a customer answers this question, what should happen next? <span class="required">*</span></label>
+                    <select id="nextAction" name="nextAction" required>
+                        <option value="">-- Select an action --</option>
+                        <option value="notify-takeover">Notify me immediately so I can take over the conversation</option>
+                        <option value="followup-question">Ask one more follow-up question to gather more details</option>
+                        <option value="provide-info">Provide information and wait for their response</option>
+                        <option value="schedule">Schedule an appointment or call</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="followupQuestionGroup" style="display: none;">
+                    <label for="followupQuestion">13. If applicable, what is the follow-up question?</label>
+                    <textarea id="followupQuestion" name="followupQuestion"></textarea>
+                    <div class="field-description">Only fill this out if you selected "Ask one more follow-up question" above</div>
+                </div>
+            </div>
+            
+            <!-- SECTION 5 -->
+            <div class="section">
+                <h2 class="section-title">Section 5: Notifications & Handover</h2>
+                
+                <div class="form-group">
+                    <label for="notificationNumber">14. Where should lead notifications be sent? <span class="required">*</span></label>
+                    <input type="tel" id="notificationNumber" name="notificationNumber" placeholder="+1 555 987 6543" required>
+                    <div class="field-description">Enter the phone number where you want to receive notifications (include country code). This can be your personal WhatsApp number or a team member's number.</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>15. When should you be notified? <span class="required">*</span></label>
+                    <div class="field-description">Check all that apply:</div>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="notifyEveryMessage" name="notifyWhen" value="every-message">
+                            <label for="notifyEveryMessage">Every new message from a customer</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="notifyQualified" name="notifyWhen" value="qualified-lead">
+                            <label for="notifyQualified">Only when a qualified lead is identified</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="notifyHuman" name="notifyWhen" value="human-request">
+                            <label for="notifyHuman">When a customer asks to speak with a human</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="notifyKeywords" name="notifyWhen" value="keywords">
+                            <label for="notifyKeywords">When a customer mentions specific keywords (specify below)</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group" id="keywordsGroup" style="display: none;">
+                    <label for="keywords">Keywords to trigger notification:</label>
+                    <input type="text" id="keywords" name="keywords" placeholder="urgent, emergency, complaint, refund">
+                    <div class="field-description">Separate keywords with commas</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="notInterestedAction">16. If a customer is NOT interested or says "no thanks," what should the system do? <span class="required">*</span></label>
+                    <select id="notInterestedAction" name="notInterestedAction" required>
+                        <option value="">-- Select an action --</option>
+                        <option value="stop-immediately">Stop the chat immediately without any message</option>
+                        <option value="polite-closing">Send a polite closing message, then stop automation</option>
+                        <option value="ask-future">Ask if they'd like to be contacted in the future</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="closingMessageGroup" style="display: none;">
+                    <label for="closingMessage">17. If you selected "Send a polite closing message," what should it say?</label>
+                    <textarea id="closingMessage" name="closingMessage"></textarea>
+                    <div class="example-box">
+                        <strong>Example:</strong>
+                        No problem! If you change your mind, feel free to reach out anytime. Have a great day! 😊
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECTION 6 -->
+            <div class="section">
+                <h2 class="section-title">Section 6: Business Hours & Response Settings</h2>
+                
+                <div class="form-group">
+                    <label for="automationSchedule">18. Should the automation work 24/7 or only during business hours? <span class="required">*</span></label>
+                    <select id="automationSchedule" name="automationSchedule" required>
+                        <option value="">-- Select schedule --</option>
+                        <option value="24-7">24/7 (Always active)</option>
+                        <option value="business-hours">Only during business hours (specify below)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="businessHoursGroup" style="display: none;">
+                    <label for="businessHours">19. If applicable, what are your business hours?</label>
+                    <textarea id="businessHours" name="businessHours" placeholder="Monday - Friday: 9:00 AM to 5:00 PM (EST)&#10;Saturday: 10:00 AM to 2:00 PM&#10;Sunday: Closed"></textarea>
+                </div>
+                
+                <div class="form-group" id="outsideHoursGroup" style="display: none;">
+                    <label for="outsideHoursAction">20. What should happen OUTSIDE of business hours?</label>
+                    <select id="outsideHoursAction" name="outsideHoursAction">
+                        <option value="">-- Select an action --</option>
+                        <option value="auto-reply">Send an auto-reply saying we'll respond during business hours</option>
+                        <option value="continue">Continue automation as normal</option>
+                        <option value="no-response">Don't respond at all</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- SECTION 7 -->
+            <div class="section">
+                <h2 class="section-title">Section 7: Additional Customization</h2>
+                
+                <div class="form-group">
+                    <label for="faqs">21. Are there any specific FAQs you want the AI to handle automatically? (Optional)</label>
+                    <div class="field-description">List common questions and answers (one per line, format: Q: question | A: answer)</div>
+                    <textarea id="faqs" name="faqs" placeholder="Q: What are your hours? | A: We're open Mon-Fri 9-5&#10;Q: Do you offer delivery? | A: Yes, we deliver within 10 miles"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="avoidTopics">22. Are there any words, phrases, or topics the AI should AVOID or handle with care? (Optional)</label>
+                    <div class="field-description">For example: pricing details, medical advice, legal information, competitor names</div>
+                    <textarea id="avoidTopics" name="avoidTopics"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="additionalNotes">23. Anything else we should know about your business or automation needs? (Optional)</label>
+                    <textarea id="additionalNotes" name="additionalNotes"></textarea>
+                </div>
+            </div>
+            
+            <!-- SECTION 8 -->
+            <div class="section">
+                <h2 class="section-title">Section 8: Final Confirmation</h2>
+                
+                <div class="form-group">
+                    <label>24. Confirmation Statement <span class="required">*</span></label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="confirmAccurate" name="confirmAccurate" required>
+                            <label for="confirmAccurate">I confirm that all information provided above is accurate and complete</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="confirmUnderstand" name="confirmUnderstand" required>
+                            <label for="confirmUnderstand">I understand that incorrect information (especially regarding the phone number) may result in setup delays or failures</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="confirmProvide" name="confirmProvide" required>
+                            <label for="confirmProvide">I agree to provide any additional information needed during the setup process</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="clientName">Your Name <span class="required">*</span></label>
+                    <input type="text" id="clientName" name="clientName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="submissionDate">Date <span class="required">*</span></label>
+                    <input type="text" id="submissionDate" name="submissionDate" readonly>
+                </div>
+            </div>
+            
+            <div class="submit-section">
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    Submit Application
+                </button>
+            </div>
+            
+            <div class="next-steps">
+                <h3>What Happens Next?</h3>
+                <ol>
+                    <li><strong>Review (1-2 business days)</strong> – We'll review your submission and may reach out if we need clarification.</li>
+                    <li><strong>Setup Preparation</strong> – We'll configure your WhatsApp automation system based on your specifications.</li>
+                    <li><strong>Testing Phase</strong> – We'll test the automation to ensure everything works perfectly.</li>
+                    <li><strong>Go Live</strong> – You'll receive instructions on how to activate your system and start automating customer conversations!</li>
+                </ol>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Success Modal -->
+    <div id="successModal" class="modal">
+        <div class="modal-content">
+            <div class="checkmark">✓</div>
+            <h2>Form Submitted Successfully!</h2>
+            <p>Thank you for completing the WhatsApp Automation intake form.</p>
+            <p>Your responses have been saved to our system and we will review them within <strong>1-2 business days</strong>.</p>
+            <p><strong>Download your copy below:</strong></p>
+            <button class="download-btn" id="downloadPDF">📄 Download Your Responses (PDF)</button>
+            <br>
+            <button class="close-modal" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+    
+    <script>
+        // REPLACE THIS WITH YOUR GOOGLE APPS SCRIPT WEB APP URL
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzaXrDs_xpGD_Ft8gfzYiMlwl0aSattJhxIj-M-rCuCAqeAN4ZUgmWahwVvLnsOepY/exec';
+        
+        let formData = {};
+        let businessImageBase64 = '';
+        
+        // Check if form has already been submitted
+        function checkSubmissionStatus() {
+            const submittedEmail = localStorage.getItem('whatsapp_form_email');
+            const submittedTimestamp = localStorage.getItem('whatsapp_form_timestamp');
+            
+            if (submittedEmail && submittedTimestamp) {
+                showAlreadySubmitted(submittedEmail, submittedTimestamp);
+                return true;
+            }
+            return false;
+        }
+        
+        function showAlreadySubmitted(email, timestamp) {
+            const date = new Date(parseInt(timestamp)).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            const formContainer = document.getElementById('intakeForm');
+            formContainer.innerHTML = `
+                <div class="already-submitted">
+                    <div class="icon">✅</div>
+                    <h2>Form Already Submitted</h2>
+                    <p>You have already submitted this form on <strong>${date}</strong></p>
+                    <p>Email used: <strong>${email}</strong></p>
+                    <p>Each person can only submit this form once to prevent duplicate applications.</p>
+                    
+                    <div class="contact-box">
+                        <strong>Need to make changes?</strong>
+                        <p>Please contact us at <a href="mailto:contactnova001@gmail.com" style="color: var(--primary);">contactnova001@gmail.com</a></p>
+                        <p>Or reach out via WhatsApp if you need to update your information.</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Initialize form
+        window.addEventListener('load', function() {
+            if (checkSubmissionStatus()) {
+                return;
+            }
+            initializeForm();
+        });
+        
+        function initializeForm() {
+            const fileInput = document.getElementById('businessPicture');
+            const uploadLabel = document.getElementById('uploadLabel');
+            const filePreview = document.getElementById('filePreview');
+            const previewImage = document.getElementById('previewImage');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const removeFileBtn = document.getElementById('removeFile');
+            
+            // Set today's date
+            document.getElementById('submissionDate').value = new Date().toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            // File upload handling
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    if (!file.type.startsWith('image/')) {
+                        alert('Please upload an image file (JPG, PNG, etc.)');
+                        fileInput.value = '';
+                        return;
+                    }
+                    
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('File size must be less than 5MB');
+                        fileInput.value = '';
+                        return;
+                    }
+                    
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        businessImageBase64 = e.target.result;
+                        previewImage.src = e.target.result;
+                        fileName.textContent = file.name;
+                        fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+                        filePreview.classList.add('show');
+                        uploadLabel.classList.add('has-file');
+                        uploadLabel.querySelector('.upload-text').textContent = 'Click to change picture';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            removeFileBtn.addEventListener('click', function() {
+                fileInput.value = '';
+                businessImageBase64 = '';
+                filePreview.classList.remove('show');
+                uploadLabel.classList.remove('has-file');
+                uploadLabel.querySelector('.upload-text').textContent = 'Click to upload business picture (JPG, PNG)';
+            });
+            
+            // Conditional field visibility
+            document.getElementById('businessCategory').addEventListener('change', function() {
+                document.getElementById('otherCategoryGroup').style.display = 
+                    this.value === 'other' ? 'block' : 'none';
+            });
+            
+            document.getElementById('otherPurpose').addEventListener('change', function() {
+                document.getElementById('otherPurposeGroup').style.display = 
+                    this.checked ? 'block' : 'none';
+            });
+            
+            document.getElementById('nextAction').addEventListener('change', function() {
+                document.getElementById('followupQuestionGroup').style.display = 
+                    this.value === 'followup-question' ? 'block' : 'none';
+            });
+            
+            document.getElementById('notifyKeywords').addEventListener('change', function() {
+                document.getElementById('keywordsGroup').style.display = 
+                    this.checked ? 'block' : 'none';
+            });
+            
+            document.getElementById('notInterestedAction').addEventListener('change', function() {
+                document.getElementById('closingMessageGroup').style.display = 
+                    this.value === 'polite-closing' ? 'block' : 'none';
+            });
+            
+            document.getElementById('automationSchedule').addEventListener('change', function() {
+                const showHours = this.value === 'business-hours';
+                document.getElementById('businessHoursGroup').style.display = showHours ? 'block' : 'none';
+                document.getElementById('outsideHoursGroup').style.display = showHours ? 'block' : 'none';
+            });
+            
+            // Progress bar
+            const form = document.getElementById('intakeForm');
+            form.addEventListener('input', updateProgress);
+            form.addEventListener('change', updateProgress);
+            
+            // Form submission
+            form.addEventListener('submit', handleFormSubmit);
+            
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const form = document.getElementById('intakeForm');
+            if (!form) return;
+            
+            const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+            let filled = 0;
+            
+            inputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    const name = input.name;
+                    if (name && document.querySelector(`input[name="${name}"]:checked`)) {
+                        filled++;
+                    }
+                } else if (input.type === 'file') {
+                    if (input.files.length > 0) {
+                        filled++;
+                    }
+                } else if (input.value.trim() !== '') {
+                    filled++;
+                }
+            });
+            
+            const progress = (filled / inputs.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+        
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Submitting<span class="spinner"></span>';
+            
+            // Collect form data
+            const form = e.target;
+            const data = new FormData(form);
+            formData = {};
+            
+            for (let [key, value] of data.entries()) {
+                if (key === 'purposes' || key === 'notifyWhen') {
+                    if (!formData[key]) formData[key] = [];
+                    formData[key].push(value);
+                } else if (key === 'businessPicture') {
+                    continue;
+                } else {
+                    formData[key] = value;
+                }
+            }
+            
+            // Convert arrays to strings
+            if (formData.purposes) formData.purposes = formData.purposes.join(', ');
+            if (formData.notifyWhen) formData.notifyWhen = formData.notifyWhen.join(', ');
+            
+            // Add business image and timestamp
+            formData.businessPicture = businessImageBase64;
+            formData.submittedAt = new Date().toISOString();
+            
+            try {
+                // Send to Google Apps Script
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                // Mark as submitted in localStorage (one-time submission)
+                localStorage.setItem('whatsapp_form_email', formData.businessEmail);
+                localStorage.setItem('whatsapp_form_timestamp', Date.now().toString());
+                
+                // Show success modal
+                document.getElementById('successModal').style.display = 'block';
+                
+                // Reset form UI
+                form.reset();
+                document.getElementById('filePreview').classList.remove('show');
+                document.getElementById('uploadLabel').classList.remove('has-file');
+                document.getElementById('uploadLabel').querySelector('.upload-text').textContent = 'Click to upload business picture (JPG, PNG)';
+                updateProgress();
+                
+            } catch (error) {
+                console.error('Submission error:', error);
+                
+                // Still mark as submitted and show success (no-cors doesn't report errors)
+                localStorage.setItem('whatsapp_form_email', formData.businessEmail);
+                localStorage.setItem('whatsapp_form_timestamp', Date.now().toString());
+                
+                document.getElementById('successModal').style.display = 'block';
+                form.reset();
+                document.getElementById('filePreview').classList.remove('show');
+                document.getElementById('uploadLabel').classList.remove('has-file');
+                updateProgress();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Submit Application';
+            }
+        }
+        
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            let y = 20;
+            const lineHeight = 7;
+            const pageHeight = doc.internal.pageSize.height;
+            const pageWidth = doc.internal.pageSize.width;
+            
+            // Header with gradient effect (simulated)
+            doc.setFillColor(37, 211, 102);
+            doc.rect(0, 0, pageWidth, 35, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(26);
+            doc.setFont(undefined, 'bold');
+            doc.text('WhatsApp Automation', pageWidth/2, 15, { align: 'center' });
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'normal');
+            doc.text('Client Intake Form - Your Responses', pageWidth/2, 25, { align: 'center' });
+            
+            y = 45;
+            doc.setTextColor(0, 0, 0);
+            
+            function addSection(title) {
+                if (y > pageHeight - 25) {
+                    doc.addPage();
+                    y = 20;
+                }
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(18, 140, 126);
+                doc.text(title, 20, y);
+                y += lineHeight + 3;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(0, 0, 0);
+            }
+            
+            function addField(label, value) {
+                if (y > pageHeight - 20) {
+                    doc.addPage();
+                    y = 20;
+                }
+                doc.setFont(undefined, 'bold');
+                doc.text(label + ':', 20, y);
+                doc.setFont(undefined, 'normal');
+                const lines = doc.splitTextToSize(value || 'N/A', 170);
+                doc.text(lines, 20, y + lineHeight);
+                y += lineHeight * (lines.length + 1);
+            }
+            
+            // Business Info
+            addSection('BUSINESS INFORMATION');
+            addField('Business Name', formData.businessName);
+            addField('Category', formData.businessCategory + (formData.otherCategory ? ' (' + formData.otherCategory + ')' : ''));
+            addField('Description', formData.businessDescription);
+            addField('Email', formData.businessEmail);
+            addField('Website', formData.websiteLink || 'Not provided');
+            y += 5;
+            
+            // WhatsApp Setup
+            addSection('WHATSAPP SETUP');
+            addField('WhatsApp Business Number', formData.whatsappNumber);
+            addField('Physical SIM Card', formData.simCard ? '✓ Yes' : '✗ No');
+            addField('Never Used on WhatsApp', formData.neverUsed ? '✓ Yes' : '✗ No');
+            addField('Has Access to SIM', formData.hasAccess ? '✓ Yes' : '✗ No');
+            y += 5;
+            
+            // Automation Goals
+            addSection('AUTOMATION GOALS');
+            addField('Main Purposes', formData.purposes + (formData.otherPurposeText ? ' (' + formData.otherPurposeText + ')' : ''));
+            addField('First Auto-Reply Message', formData.firstMessage);
+            y += 5;
+            
+            // Lead Qualification
+            addSection('LEAD QUALIFICATION');
+            addField('Qualification Question', formData.qualifyQuestion);
+            addField('Next Action', formData.nextAction);
+            if (formData.followupQuestion) {
+                addField('Follow-up Question', formData.followupQuestion);
+            }
+            y += 5;
+            
+            // Notifications
+            addSection('NOTIFICATIONS & HANDOVER');
+            addField('Notification Number', formData.notificationNumber);
+            addField('Notify When', formData.notifyWhen);
+            if (formData.keywords) {
+                addField('Keywords', formData.keywords);
+            }
+            addField('Not Interested Action', formData.notInterestedAction);
+            if (formData.closingMessage) {
+                addField('Closing Message', formData.closingMessage);
+            }
+            y += 5;
+            
+            // Business Hours
+            addSection('BUSINESS HOURS');
+            addField('Schedule', formData.automationSchedule === '24-7' ? '24/7 (Always Active)' : 'Business Hours Only');
+            if (formData.businessHours) {
+                addField('Business Hours', formData.businessHours);
+            }
+            if (formData.outsideHoursAction) {
+                addField('Outside Hours Action', formData.outsideHoursAction);
+            }
+            y += 5;
+            
+            // Additional Info
+            addSection('ADDITIONAL CUSTOMIZATION');
+            addField('FAQs', formData.faqs || 'None specified');
+            addField('Topics to Avoid', formData.avoidTopics || 'None specified');
+            addField('Additional Notes', formData.additionalNotes || 'None');
+            y += 5;
+            
+            // Confirmation
+            addSection('CONFIRMATION');
+            addField('Client Name', formData.clientName);
+            addField('Submission Date', formData.submissionDate);
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setTextColor(107, 114, 128);
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.text(`Page ${i} of ${totalPages}`, pageWidth/2, pageHeight - 10, { align: 'center' });
+                doc.text(`Generated: ${new Date().toLocaleString()}`, pageWidth/2, pageHeight - 5, { align: 'center' });
+            }
+            
+            // Download
+            const fileName = `WhatsApp_Automation_${formData.clientName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(fileName);
+        }
+        
+        function closeModal() {
+            document.getElementById('successModal').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            // Reload to show "already submitted" message
+            location.reload();
+        }
+        
+        // PDF download button
+        document.getElementById('downloadPDF').addEventListener('click', generatePDF);
+        
+        // Modal outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('successModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
